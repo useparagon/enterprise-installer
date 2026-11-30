@@ -22,12 +22,12 @@ function retry() {
 function resolve_azure_cli_dist() {
     local dist candidate
     dist=$(lsb_release -cs)
-    if curl -fsSL "https://packages.microsoft.com/repos/azure-cli/dists/${dist}/main/binary-amd64/Packages" 2>/dev/null | grep -q '^Package: azure-cli$'; then
+    if curl -fsSL "https://packages.microsoft.com/repos/azure-cli/dists/$${dist}/main/binary-amd64/Packages" 2>/dev/null | grep -q '^Package: azure-cli$'; then
         echo "$dist"
         return 0
     fi
     for candidate in noble jammy; do
-        if curl -fsSL "https://packages.microsoft.com/repos/azure-cli/dists/${candidate}/main/binary-amd64/Packages" 2>/dev/null | grep -q '^Package: azure-cli$'; then
+        if curl -fsSL "https://packages.microsoft.com/repos/azure-cli/dists/$${candidate}/main/binary-amd64/Packages" 2>/dev/null | grep -q '^Package: azure-cli$'; then
             echo "$candidate"
             return 0
         fi
@@ -103,7 +103,7 @@ writeLog "installing azure cli"
 AZ_DIST=$(resolve_azure_cli_dist)
 writeLog "using azure-cli apt suite: $AZ_DIST"
 curl -fsSL https://packages.microsoft.com/keys/microsoft.asc | sudo gpg --dearmor -o /usr/share/keyrings/microsoft.gpg
-echo "deb [arch=amd64 signed-by=/usr/share/keyrings/microsoft.gpg] https://packages.microsoft.com/repos/azure-cli/ ${AZ_DIST} main" | sudo tee /etc/apt/sources.list.d/azure-cli.list
+echo "deb [arch=amd64 signed-by=/usr/share/keyrings/microsoft.gpg] https://packages.microsoft.com/repos/azure-cli/ $${AZ_DIST} main" | sudo tee /etc/apt/sources.list.d/azure-cli.list
 sudo apt-get update -y
 sudo apt-get install -y azure-cli
 az version

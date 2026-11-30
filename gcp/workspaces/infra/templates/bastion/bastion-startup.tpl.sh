@@ -9,7 +9,7 @@ function writeLog() {
 function resolve_docker_dist() {
     local dist
     dist=$(lsb_release -cs)
-    if curl -fsSL "https://download.docker.com/linux/ubuntu/dists/${dist}/InRelease" >/dev/null 2>&1; then
+    if curl -fsSL "https://download.docker.com/linux/ubuntu/dists/$${dist}/InRelease" >/dev/null 2>&1; then
         echo "$dist"
         return 0
     fi
@@ -167,7 +167,7 @@ if [[ -n "${tfc_agent_token}" ]]; then
     DOCKER_DIST=$(resolve_docker_dist)
     writeLog "using docker apt suite: $DOCKER_DIST"
     curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
-    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu ${DOCKER_DIST} stable" | sudo tee /etc/apt/sources.list.d/docker.list
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $${DOCKER_DIST} stable" | sudo tee /etc/apt/sources.list.d/docker.list
     sudo apt-get update -y
     sudo apt-get install -y \
         containerd.io \
