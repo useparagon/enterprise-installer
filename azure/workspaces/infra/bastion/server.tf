@@ -80,10 +80,13 @@ resource "azurerm_linux_virtual_machine_scale_set" "bastion" {
     pause_time_between_batches              = "PT0S"
   }
 
+  # Keep Gen1 (server-gen1): existing VMSS were Gen1 jammy 22_04-lts, and
+  # source_image_reference is updated in place. Gen2 (server) cannot be applied
+  # without replacing the scale set.
   source_image_reference {
     publisher = "Canonical"
-    offer     = "0001-com-ubuntu-server-jammy"
-    sku       = "22_04-lts"
+    offer     = "ubuntu-26_04-lts"
+    sku       = "server-gen1"
     version   = "latest"
   }
 
