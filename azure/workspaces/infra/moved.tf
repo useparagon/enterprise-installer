@@ -13,9 +13,22 @@ moved {
   to   = azurerm_key_vault_secret.runtime_postgres[0]
 }
 
-moved {
+# Installs still on Azure Cache for Redis keep the cache and its `redis` Key Vault
+# secret (now treated as customer-provided) instead of having them destroyed.
+removed {
+  from = module.redis
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+removed {
   from = azurerm_key_vault_secret.runtime_redis
-  to   = azurerm_key_vault_secret.runtime_redis[0]
+
+  lifecycle {
+    destroy = false
+  }
 }
 
 moved {

@@ -46,32 +46,17 @@ namespace is created. Apply `infra` before `paragon`.
 Azure Database for PostgreSQL Flexible Server is configured with `auto_grow_enabled = true`. Terraform does **not** expose a separate maximum autogrow size (there is no max-storage argument on `azurerm_postgresql_flexible_server` in this module). Do not treat initial `storage_mb` as an alert cap. Grafana storage alerts default to 1000 GiB until operators set `${DB}_POSTGRES_MAX_STORAGE_BYTES` in Helm `global.env`.
 
 
-## Redis: legacy vs Azure Managed Redis
+## Redis: Azure Managed Redis
 
-Branch: `fix/PARA-21251/managed-sync-redis` ([PARA-21251](https://useparagon.atlassian.net/browse/PARA-21251)).
+Redis is provided by Azure Managed Redis (`./redis-managed`, `azurerm_managed_redis`, Redis 7.4). The legacy Azure Cache for Redis module (`./redis`, Redis 6) was removed after every installer-managed deployment migrated ([PARA-21251](https://useparagon.atlassian.net/browse/PARA-21251)).
 
-Two optional backends can run independently or **in parallel** during customer migration:
+| Variable | Default | Effect |
+|----------|---------|--------|
+| `redis_managed_enabled` | `true` | Creates Azure Managed Redis and writes the `redis-managed` Key Vault secret |
 
-| Variable | Default | Backend | Redis version |
-|----------|---------|---------|---------------|
-| `redis_enabled` | `true` | `./redis` (`azurerm_redis_cache`) | 6 |
-| `redis_managed_enabled` | `false` | `./redis-managed` (`azurerm_managed_redis`) | 7.4 (service default) |
+When `redis_managed_enabled = false`, this workspace does not create Redis; the paragon workspace then expects a customer-provided `redis` or `redis-managed` Key Vault secret.
 
-Either flag may be `false`. If both are `false`, this workspace does not create Redis and does not write the `redis` or `redis-managed` Key Vault secrets; the paragon workspace then expects a customer-provided `redis` or `redis-managed` secret. Existing customers keep defaults (`redis_enabled = true`, `redis_managed_enabled = false`) for a no-op plan on Redis.
-
-### Outputs during migration
-
-| Output | When | Contents |
-|--------|------|----------|
-| `redis` | `redis_enabled = true` (even if managed is also enabled) | Legacy BSP endpoints — **unchanged contract for paragon** |
-| `redis` | `redis_enabled = false` | `null` (legacy cache and `redis` secret are not created) |
-| `redis_managed` | `redis_managed_enabled = true` | Managed Redis endpoints for trial `kubectl` patching |
-
-### Customer migration tfvars sequence
-
-1. **Baseline:** `redis_enabled = true`, `redis_managed_enabled = false`
-2. **Parallel deploy:** `redis_enabled = true`, `redis_managed_enabled = true` → apply creates Managed Redis; legacy keeps running; use `terraform output -json redis_managed` for new endpoints
-3. **After validation:** `redis_enabled = false`, `redis_managed_enabled = true` → apply destroys legacy cache and the `redis` secret; paragon reads `redis-managed`
+Workspaces whose state still contains the legacy cache are covered by `removed` blocks in `moved.tf`: Terraform forgets `module.redis` and the `redis` Key Vault secret without destroying them, so paragon keeps reading the existing `redis` secret as customer-provided. Migrate those installs with the [Azure Redis Migration Runbook](https://app.notion.com/p/37a61d1eb9a88022b0d3fd487fd98372) and delete the orphaned cache manually afterwards.
 
 ### Azure Managed Redis tuning (all regions)
 
@@ -88,7 +73,7 @@ One map drives every instance (`for_each` in `./redis-managed`). Globals stay fi
 | `redis_managed_clustering_policy` | `OSSCluster` | Used when `cluster_enabled = true` |
 | `redis_managed_public_network_access` | `Disabled` | Network access |
 
-`redis_multiple_instances` and `managed_sync_enabled` still filter which keys deploy (same as legacy redis).
+`redis_multiple_instances` and `managed_sync_enabled` filter which keys deploy.
 
 Built-in default map (used when `redis_managed_instances` is null):
 
@@ -100,13 +85,6 @@ managed-sync = { sku = "Balanced_B10", ha_enabled = true,  cluster_enabled = fal
 ```
 
 `managed-sync` uses `cluster_enabled = false` (NoCluster policy). Bull/ioredis over a private endpoint cannot use OSS cluster slot discovery (internal shard addresses such as `10.0.16.x:8501` are not reachable with TLS), and a non-cluster client against OSSCluster receives `MOVED` redirects. Use NoCluster for cache and managed-sync by default. OSSCluster on private endpoint + TLS breaks ioredis slot discovery (`ClusterAllFailedError`); override `cluster_enabled = true` only when the client and network path support it.
-
-Greenfield example:
-
-```hcl
-redis_enabled         = false
-redis_managed_enabled = true
-```
 
 Per-region override example (merged into defaults per key):
 
@@ -275,7 +253,6 @@ only to AGC access and firewall log containers.
 | <a name="module_kafka"></a> [kafka](#module\_kafka) | ./kafka | n/a |
 | <a name="module_network"></a> [network](#module\_network) | ./network | n/a |
 | <a name="module_postgres"></a> [postgres](#module\_postgres) | ./postgres | n/a |
-| <a name="module_redis"></a> [redis](#module\_redis) | ./redis | n/a |
 | <a name="module_redis_managed"></a> [redis\_managed](#module\_redis\_managed) | ./redis-managed | n/a |
 | <a name="module_storage"></a> [storage](#module\_storage) | ./storage | n/a |
 
@@ -362,19 +339,13 @@ only to AGC access and firewall log containers.
 | <a name="input_postgres_multiple_instances"></a> [postgres\_multiple\_instances](#input\_postgres\_multiple\_instances) | Whether or not to create multiple Postgres instances. Used for higher volume installations. | `bool` | `true` | no |
 | <a name="input_postgres_sku_name"></a> [postgres\_sku\_name](#input\_postgres\_sku\_name) | PostgreSQL SKU name (e.g. `B_Standard_B2s` or `GP_Standard_D2ds_v5`) | `string` | `"GP_Standard_D2ds_v5"` | no |
 | <a name="input_postgres_version"></a> [postgres\_version](#input\_postgres\_version) | PostgreSQL version (14, 15 or 16) | `string` | `"14"` | no |
-| <a name="input_redis_base_capacity"></a> [redis\_base\_capacity](#input\_redis\_base\_capacity) | Default capacity of the Redis cache for instances that don't use the main redis\_capacity. | `number` | `1` | no |
-| <a name="input_redis_base_sku_name"></a> [redis\_base\_sku\_name](#input\_redis\_base\_sku\_name) | Default SKU Name of the Redis cache (`Basic`, `Standard` or `Premium`) for instances that don't use the main redis\_sku\_name. | `string` | `"Standard"` | no |
-| <a name="input_redis_capacity"></a> [redis\_capacity](#input\_redis\_capacity) | Used to configure the capacity of the Redis cache. | `number` | `1` | no |
-| <a name="input_redis_enabled"></a> [redis\_enabled](#input\_redis\_enabled) | Deploy Azure Cache for Redis (legacy module). When false, no legacy Redis resources are created. | `bool` | `true` | no |
 | <a name="input_redis_managed_clustering_policy"></a> [redis\_managed\_clustering\_policy](#input\_redis\_managed\_clustering\_policy) | Clustering policy when cluster\_enabled is true on an instance. | `string` | `"OSSCluster"` | no |
-| <a name="input_redis_managed_enabled"></a> [redis\_managed\_enabled](#input\_redis\_managed\_enabled) | Deploy Azure Managed Redis (Redis 7.4). When false, the redis-managed module is not created. May be true alongside redis\_enabled during customer migration (both modules run in parallel). | `bool` | `false` | no |
+| <a name="input_redis_managed_enabled"></a> [redis\_managed\_enabled](#input\_redis\_managed\_enabled) | Deploy Azure Managed Redis (Redis 7.4). When false, no Redis is created and the paragon workspace expects a customer-provided `redis` or `redis-managed` Key Vault secret. | `bool` | `true` | no |
 | <a name="input_redis_managed_export_storage_enabled"></a> [redis\_managed\_export\_storage\_enabled](#input\_redis\_managed\_export\_storage\_enabled) | Create blob storage and grant Managed Redis identities access for on-demand RDB export (CLI/portal). | `bool` | `false` | no |
 | <a name="input_redis_managed_export_storage_replication_type"></a> [redis\_managed\_export\_storage\_replication\_type](#input\_redis\_managed\_export\_storage\_replication\_type) | Replication type for the optional Managed Redis export storage account. | `string` | `"LRS"` | no |
 | <a name="input_redis_managed_instances"></a> [redis\_managed\_instances](#input\_redis\_managed\_instances) | Overrides for Azure Managed Redis instances (Redis 7.4). Each key is a logical name (cache, queue, system, managed-sync, agent\_os).<br/>Merged per key with redis\_managed\_instances\_default (sku, ha\_enabled, cluster\_enabled, persistence\_*). Null uses defaults only. | <pre>map(object({<br/>    sku                   = optional(string)<br/>    ha_enabled            = optional(bool)<br/>    cluster_enabled       = optional(bool)<br/>    persistence_mode      = optional(string)<br/>    persistence_frequency = optional(string)<br/>  }))</pre> | `null` | no |
 | <a name="input_redis_managed_public_network_access"></a> [redis\_managed\_public\_network\_access](#input\_redis\_managed\_public\_network\_access) | Public network access for Azure Managed Redis (Disabled recommended). | `string` | `"Disabled"` | no |
 | <a name="input_redis_multiple_instances"></a> [redis\_multiple\_instances](#input\_redis\_multiple\_instances) | Whether or not to create multiple Redis instances. | `bool` | `true` | no |
-| <a name="input_redis_sku_name"></a> [redis\_sku\_name](#input\_redis\_sku\_name) | The SKU Name of the Redis cache (`Basic`, `Standard` or `Premium`). | `string` | `"Premium"` | no |
-| <a name="input_redis_ssl_only"></a> [redis\_ssl\_only](#input\_redis\_ssl\_only) | Flag whether only SSL connections are allowed. | `bool` | `false` | no |
 | <a name="input_storage_account_tier"></a> [storage\_account\_tier](#input\_storage\_account\_tier) | Storage account tier. Use "Standard" for new deployments that need public CDN container access (Premium BlockBlobStorage does not support it). | `string` | `"Premium"` | no |
 | <a name="input_vpc_cidr"></a> [vpc\_cidr](#input\_vpc\_cidr) | CIDR for the virtual network. A `/16` (65,536 IPs) or larger is recommended. | `string` | `"10.0.0.0/16"` | no |
 
@@ -390,9 +361,8 @@ only to AGC access and firewall log containers.
 | <a name="output_network"></a> [network](#output\_network) | Network identifiers for AGC association subnet and nginx internal LB wiring. |
 | <a name="output_oidc_issuer_url"></a> [oidc\_issuer\_url](#output\_oidc\_issuer\_url) | AKS OIDC issuer URL for workload-identity federated credentials (AGC ALB controller). |
 | <a name="output_postgres"></a> [postgres](#output\_postgres) | Connection info for Postgres. |
-| <a name="output_redis"></a> [redis](#output\_redis) | Connection info for installer-managed Azure Cache for Redis. Null when redis\_enabled is false. |
-| <a name="output_redis_managed"></a> [redis\_managed](#output\_redis\_managed) | Azure Managed Redis 7.4 endpoints (null when redis\_managed\_enabled is false). Use during migration for kubectl trial routing while output redis still points at legacy. |
-| <a name="output_redis_managed_export_storage"></a> [redis\_managed\_export\_storage](#output\_redis\_managed\_export\_storage) | Blob storage for on-demand Azure Managed Redis RDB export (null when disabled or legacy Redis). |
+| <a name="output_redis_managed"></a> [redis\_managed](#output\_redis\_managed) | Azure Managed Redis 7.4 endpoints (null when redis\_managed\_enabled is false). |
+| <a name="output_redis_managed_export_storage"></a> [redis\_managed\_export\_storage](#output\_redis\_managed\_export\_storage) | Blob storage for on-demand Azure Managed Redis RDB export (null when disabled). |
 | <a name="output_resource_group"></a> [resource\_group](#output\_resource\_group) | Resource Group that infrastructure was deployed to. |
 | <a name="output_storage"></a> [storage](#output\_storage) | Object storage connection info. |
 | <a name="output_tracking"></a> [tracking](#output\_tracking) | Non-sensitive deployment metadata for external environment tracking. |
