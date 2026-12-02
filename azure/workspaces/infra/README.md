@@ -52,9 +52,9 @@ Redis is provided by Azure Managed Redis (`./redis-managed`, `azurerm_managed_re
 
 | Variable | Default | Effect |
 |----------|---------|--------|
-| `redis_managed_enabled` | `true` | Creates Azure Managed Redis and writes the `redis-managed` Key Vault secret |
+| `redis_managed_enabled` | `false` | Creates Azure Managed Redis and writes the `redis-managed` Key Vault secret |
 
-When `redis_managed_enabled = false`, this workspace does not create Redis; the paragon workspace then expects a customer-provided `redis` or `redis-managed` Key Vault secret.
+When `redis_managed_enabled = false` (the default), this workspace does not create Redis; the paragon workspace then expects a customer-provided `redis` or `redis-managed` Key Vault secret. Installer-managed deployments must set `redis_managed_enabled = true` explicitly. The default stays `false` so that an apply never creates new Redis on a customer-provided install.
 
 Workspaces whose state still contains the legacy cache are covered by `removed` blocks in `moved.tf`: Terraform forgets `module.redis` and the `redis` Key Vault secret without destroying them, so paragon keeps reading the existing `redis` secret as customer-provided. Migrate those installs with the [Azure Redis Migration Runbook](https://app.notion.com/p/37a61d1eb9a88022b0d3fd487fd98372) and delete the orphaned cache manually afterwards.
 
@@ -340,7 +340,7 @@ only to AGC access and firewall log containers.
 | <a name="input_postgres_sku_name"></a> [postgres\_sku\_name](#input\_postgres\_sku\_name) | PostgreSQL SKU name (e.g. `B_Standard_B2s` or `GP_Standard_D2ds_v5`) | `string` | `"GP_Standard_D2ds_v5"` | no |
 | <a name="input_postgres_version"></a> [postgres\_version](#input\_postgres\_version) | PostgreSQL version (14, 15 or 16) | `string` | `"14"` | no |
 | <a name="input_redis_managed_clustering_policy"></a> [redis\_managed\_clustering\_policy](#input\_redis\_managed\_clustering\_policy) | Clustering policy when cluster\_enabled is true on an instance. | `string` | `"OSSCluster"` | no |
-| <a name="input_redis_managed_enabled"></a> [redis\_managed\_enabled](#input\_redis\_managed\_enabled) | Deploy Azure Managed Redis (Redis 7.4). When false, no Redis is created and the paragon workspace expects a customer-provided `redis` or `redis-managed` Key Vault secret. | `bool` | `true` | no |
+| <a name="input_redis_managed_enabled"></a> [redis\_managed\_enabled](#input\_redis\_managed\_enabled) | Deploy Azure Managed Redis (Redis 7.4). When false, no Redis is created and the paragon workspace expects a customer-provided `redis` or `redis-managed` Key Vault secret. | `bool` | `false` | no |
 | <a name="input_redis_managed_export_storage_enabled"></a> [redis\_managed\_export\_storage\_enabled](#input\_redis\_managed\_export\_storage\_enabled) | Create blob storage and grant Managed Redis identities access for on-demand RDB export (CLI/portal). | `bool` | `false` | no |
 | <a name="input_redis_managed_export_storage_replication_type"></a> [redis\_managed\_export\_storage\_replication\_type](#input\_redis\_managed\_export\_storage\_replication\_type) | Replication type for the optional Managed Redis export storage account. | `string` | `"LRS"` | no |
 | <a name="input_redis_managed_instances"></a> [redis\_managed\_instances](#input\_redis\_managed\_instances) | Overrides for Azure Managed Redis instances (Redis 7.4). Each key is a logical name (cache, queue, system, managed-sync, agent\_os).<br/>Merged per key with redis\_managed\_instances\_default (sku, ha\_enabled, cluster\_enabled, persistence\_*). Null uses defaults only. | <pre>map(object({<br/>    sku                   = optional(string)<br/>    ha_enabled            = optional(bool)<br/>    cluster_enabled       = optional(bool)<br/>    persistence_mode      = optional(string)<br/>    persistence_frequency = optional(string)<br/>  }))</pre> | `null` | no |

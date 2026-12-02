@@ -231,7 +231,7 @@ variable "redis_multiple_instances" {
 variable "redis_managed_enabled" {
   description = "Deploy Azure Managed Redis (Redis 7.4). When false, no Redis is created and the paragon workspace expects a customer-provided `redis` or `redis-managed` Key Vault secret."
   type        = bool
-  default     = true
+  default     = false
 }
 
 variable "redis_managed_instances" {
