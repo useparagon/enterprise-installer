@@ -542,7 +542,11 @@ logLevel: info
 hotReload:
   enabled: false
   image:
-    repository: ghcr.io/jimmidyson/configmap-reload
+    # Explicit registry; takes precedence over global.imageRegistry.
+    registry: ""
+    # Upstream host used only when neither registry nor global.imageRegistry is set.
+    defaultRegistry: ghcr.io
+    repository: jimmidyson/configmap-reload
     tag: v0.15.0
     digest:
     pullPolicy: IfNotPresent

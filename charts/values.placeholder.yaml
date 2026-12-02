@@ -65,7 +65,7 @@ global:
 # Requires Knative Serving + Kourier.
 # ocs-code-runner:
 #   image:
-#     tag: latest
+#     tag: v0.9.15
 
 # Optional example for per-service resource tuning.
 # hades:

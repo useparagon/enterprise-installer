@@ -2,7 +2,11 @@ replicaCount: 1
 minReadySeconds: 0
 
 image:
-  repository: docker.flipt.io/flipt/flipt
+  # Explicit registry for this chart; takes precedence over global.imageRegistry.
+  registry: ""
+  # Upstream host used only when neither registry nor global.imageRegistry is set.
+  defaultRegistry: docker.flipt.io
+  repository: flipt/flipt
   pullPolicy: IfNotPresent
   # Overrides the image tag whose default is the chart appVersion.
   tag: ""

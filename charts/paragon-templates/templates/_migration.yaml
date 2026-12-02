@@ -68,7 +68,7 @@ spec:
         - name: {{ $imageName | quote }}
           securityContext:
             {{- toYaml $root.Values.securityContext | nindent 12 }}
-          image: {{ include "paragon.image" (dict "root" $root "repository" (printf "useparagon/%s" $imageName) "tag" ($root.Values.global.paragon_version | default $root.Values.global.env.VERSION) "useMigrationRegistry" true) | quote }}
+          image: {{ include "paragon.image" (dict "root" $root "repository" (printf "useparagon/%s" $imageName) "registry" ($root.Values.image.registry | default "") "tag" ($root.Values.global.paragon_version | default $root.Values.global.env.VERSION)) | quote }}
           imagePullPolicy: {{ include "paragon.imagePullPolicy" (dict "root" $root) }}
           resources:
             {{- toYaml $root.Values.resources | nindent 12 }}

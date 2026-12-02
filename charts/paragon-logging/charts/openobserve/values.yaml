@@ -5,7 +5,11 @@
 replicaCount: 1
 
 image:
-  repository: public.ecr.aws/zinclabs/openobserve
+  # Explicit registry for this chart; takes precedence over global.imageRegistry.
+  registry: ""
+  # Upstream host used only when neither registry nor global.imageRegistry is set.
+  defaultRegistry: public.ecr.aws
+  repository: zinclabs/openobserve
   pullPolicy: IfNotPresent
   tag: v0.91.0
   # tag: v0.91.0-debug

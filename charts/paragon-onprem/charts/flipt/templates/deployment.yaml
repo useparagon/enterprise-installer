@@ -43,7 +43,7 @@ spec:
         - name: {{ .Chart.Name }}
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
-          image: {{ include "paragon.image" (dict "root" . "repository" .Values.image.repository "tag" (.Values.image.tag | default .Chart.AppVersion)) | quote }}
+          image: {{ include "paragon.image" (dict "root" . "repository" .Values.image.repository "registry" .Values.image.registry "defaultRegistry" .Values.image.defaultRegistry "tag" (.Values.image.tag | default .Chart.AppVersion)) | quote }}
           imagePullPolicy: {{ include "paragon.imagePullPolicy" (dict "root" .) }}
           command: ["/flipt"]
           {{- if .Values.flipt.args }}
