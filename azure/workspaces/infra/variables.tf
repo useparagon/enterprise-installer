@@ -222,68 +222,16 @@ variable "postgres_instances" {
 }
 
 # redis
-variable "redis_capacity" {
-  description = "Used to configure the capacity of the Redis cache."
-  type        = number
-  default     = 1
-  validation {
-    condition     = contains([0, 1, 2, 3, 4, 5, 6], var.redis_capacity)
-    error_message = "The capacity for the redis instance. It must be between 0 - 6 (inclusive)."
-  }
-}
-
-variable "redis_base_capacity" {
-  description = "Default capacity of the Redis cache for instances that don't use the main redis_capacity."
-  type        = number
-  default     = 1
-  validation {
-    condition     = contains([0, 1, 2, 3, 4, 5, 6], var.redis_base_capacity)
-    error_message = "The capacity for the redis instance. It must be between 0 - 6 (inclusive)."
-  }
-}
-
-variable "redis_sku_name" {
-  description = "The SKU Name of the Redis cache (`Basic`, `Standard` or `Premium`)."
-  type        = string
-  default     = "Premium"
-  validation {
-    condition     = contains(["Basic", "Standard", "Premium"], var.redis_sku_name)
-    error_message = "The sku_name for the redis instance. It must be `Basic`, `Standard`, or `Premium`."
-  }
-}
-
-variable "redis_base_sku_name" {
-  description = "Default SKU Name of the Redis cache (`Basic`, `Standard` or `Premium`) for instances that don't use the main redis_sku_name."
-  type        = string
-  default     = "Standard"
-  validation {
-    condition     = contains(["Basic", "Standard", "Premium"], var.redis_base_sku_name)
-    error_message = "The sku_name for the redis instance. It must be `Basic`, `Standard`, or `Premium`."
-  }
-}
-
-variable "redis_ssl_only" {
-  description = "Flag whether only SSL connections are allowed."
-  type        = bool
-  default     = false
-}
-
 variable "redis_multiple_instances" {
   description = "Whether or not to create multiple Redis instances."
   type        = bool
   default     = true
 }
 
-variable "redis_enabled" {
-  description = "Deploy Azure Cache for Redis (legacy module). When false, no legacy Redis resources are created."
+variable "redis_managed_enabled" {
+  description = "Deploy Azure Managed Redis (Redis 7.4). When false, no Redis is created and the paragon workspace expects a customer-provided `redis` or `redis-managed` Key Vault secret."
   type        = bool
   default     = true
-}
-
-variable "redis_managed_enabled" {
-  description = "Deploy Azure Managed Redis (Redis 7.4). When false, the redis-managed module is not created. May be true alongside redis_enabled during customer migration (both modules run in parallel)."
-  type        = bool
-  default     = false
 }
 
 variable "redis_managed_instances" {

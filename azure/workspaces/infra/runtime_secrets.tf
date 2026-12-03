@@ -7,7 +7,6 @@ locals {
   key_vault_name = replace(substr(local.workspace, 0, 24), "/-+$/", "")
 
   postgres_runtime = var.postgres_enabled ? module.postgres[0].postgres : null
-  redis_runtime    = var.redis_enabled ? module.redis.redis : null
 
   # Static map key "terraform" so a moved block can keep the existing singleton
   # policy in state. Extra principals are keyed by object id.
@@ -73,20 +72,8 @@ resource "azurerm_key_vault_secret" "runtime_postgres" {
   depends_on = [azurerm_key_vault_access_policy.terraform]
 }
 
-# Same contract as output.redis / output.redis_managed (and legacy infra-output.json):
-# - redis: Azure Cache for Redis when redis_enabled
-# - redis-managed: Azure Managed Redis when redis_managed_enabled
-# - coexistence: both secrets present; cutover: disable redis_enabled to remove the redis secret
-resource "azurerm_key_vault_secret" "runtime_redis" {
-  count = var.redis_enabled ? 1 : 0
-
-  name         = "redis"
-  key_vault_id = azurerm_key_vault.paragon.id
-  value        = jsonencode(local.redis_runtime)
-
-  depends_on = [azurerm_key_vault_access_policy.terraform]
-}
-
+# Same contract as output.redis_managed. When redis_managed_enabled is false the
+# paragon workspace expects a customer-provided `redis` or `redis-managed` secret.
 resource "azurerm_key_vault_secret" "runtime_redis_managed" {
   count = var.redis_managed_enabled ? 1 : 0
 

@@ -46,26 +46,6 @@ module "postgres" {
   workspace                        = local.workspace
 }
 
-module "redis" {
-  source = "./redis"
-
-  enabled                  = var.redis_enabled
-  managed_sync_enabled     = var.managed_sync_enabled
-  private_subnet           = module.network.private_subnet
-  public_subnet            = module.network.public_subnet
-  redis_base_capacity      = var.redis_base_capacity
-  redis_base_sku_name      = var.redis_base_sku_name
-  redis_capacity           = var.redis_capacity
-  redis_multiple_instances = var.redis_multiple_instances
-  redis_sku_name           = var.redis_sku_name
-  redis_ssl_only           = var.redis_ssl_only
-  redis_subnet             = module.network.redis_subnet
-  resource_group           = module.network.resource_group
-  tags                     = local.default_tags
-  virtual_network          = module.network.virtual_network
-  workspace                = local.workspace
-}
-
 module "redis_managed" {
   count  = var.redis_managed_enabled ? 1 : 0
   source = "./redis-managed"

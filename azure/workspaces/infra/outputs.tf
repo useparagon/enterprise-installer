@@ -43,14 +43,8 @@ output "storage" {
   sensitive = true
 }
 
-output "redis" {
-  description = "Connection info for installer-managed Azure Cache for Redis. Null when redis_enabled is false."
-  value       = local.redis_runtime
-  sensitive   = true
-}
-
 output "redis_managed" {
-  description = "Azure Managed Redis 7.4 endpoints (null when redis_managed_enabled is false). Use during migration for kubectl trial routing while output redis still points at legacy."
+  description = "Azure Managed Redis 7.4 endpoints (null when redis_managed_enabled is false)."
   value = var.redis_managed_enabled ? {
     for name, config in module.redis_managed[0].redis :
     name => config if name != "agent_os"
@@ -59,7 +53,7 @@ output "redis_managed" {
 }
 
 output "redis_managed_export_storage" {
-  description = "Blob storage for on-demand Azure Managed Redis RDB export (null when disabled or legacy Redis)."
+  description = "Blob storage for on-demand Azure Managed Redis RDB export (null when disabled)."
   value       = var.redis_managed_enabled ? module.redis_managed[0].export_storage : null
 }
 
