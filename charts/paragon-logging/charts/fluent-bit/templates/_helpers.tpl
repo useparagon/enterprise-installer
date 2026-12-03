@@ -75,16 +75,20 @@ Fluent-bit image with tag/digest. Pass root in the dict for global registry supp
 {{- if or (empty $tag) (eq "-" (toString $tag)) -}}
 {{- $resolvedTag = $root.Chart.AppVersion -}}
 {{- end -}}
+{{- $registry := .registry | default "" -}}
+{{- $defaultRegistry := .defaultRegistry | default "" -}}
 {{- if $digest -}}
-{{- $base := include "paragon.image" (dict "root" $root "repository" $repository "tag" $resolvedTag) -}}
+{{- $base := include "paragon.image" (dict "root" $root "repository" $repository "registry" $registry "defaultRegistry" $defaultRegistry "tag" $resolvedTag) -}}
 {{- printf "%s@%s" $base $digest -}}
 {{- else -}}
-{{- include "paragon.image" (dict "root" $root "repository" $repository "tag" $resolvedTag) -}}
+{{- include "paragon.image" (dict "root" $root "repository" $repository "registry" $registry "defaultRegistry" $defaultRegistry "tag" $resolvedTag) -}}
 {{- end -}}
 {{- else -}}
 {{- $tagSuffix := ternary "" (printf ":%s" (toString .tag)) (or (empty .tag) (eq "-" (toString .tag))) -}}
 {{- $digestSuffix := ternary "" (printf "@%s" .digest) (empty .digest) -}}
-{{- printf "%s%s%s" .repository $tagSuffix $digestSuffix -}}
+{{- $prefix := .registry | default .defaultRegistry | default "" -}}
+{{- $path := ternary .repository (printf "%s/%s" $prefix .repository) (empty $prefix) -}}
+{{- printf "%s%s%s" $path $tagSuffix $digestSuffix -}}
 {{- end -}}
 {{- end -}}
 

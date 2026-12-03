@@ -80,15 +80,34 @@ global:
   imageRegistry: artifactory.example.com/paragon
   imageRepositoryPrefix: ""   # omit key entirely to keep useparagon/ in paths
   imagePullSecrets:
-    - name: workday-af-secret
+    - name: artifactory-pull-secret
 ```
 
-- **`imageRegistry`** — prepended to image repository paths (host and optional remote-repo path).
-- **`imageRepositoryPrefix`** — when set (including `""`), rewrites the default `useparagon/` prefix. Omit to preserve `useparagon/` in mirrored paths.
-- **`imagePullSecrets`** — merged with per-chart pull secrets on all workloads, jobs, and hooks.
+- **`imageRegistry`** — prepended to image repository paths (host and optional remote-repo path). Covers Paragon images and the third-party images that charts pull from other upstreams (Flipt from `docker.flipt.io`, OpenObserve from `public.ecr.aws`, configmap-reload from `ghcr.io`, kube-rbac-proxy from `quay.io`). The upstream host is dropped, so `docker.flipt.io/flipt/flipt` becomes `artifactory.example.com/paragon/flipt/flipt`.
+- **`imageRepositoryPrefix`** — when set (including `""`), rewrites the default `useparagon/` prefix. Omit to preserve `useparagon/` in mirrored paths. Also applies to third-party images.
+- **`imagePullSecrets`** — merged with per-chart pull secrets on all workloads, jobs, and hooks. Must hold credentials for every registry host in use.
 - **`testImage`** / **`kubectlImage`** — override busybox (helm tests) and alpine/kubectl (restart cron) defaults.
 
-Per-subchart `image.repository` overrides remain available for third-party images with non-standard mirror paths.
+With no `imageRegistry`, upstream hosts and tags stay at chart defaults.
+
+**Upgrade note.** `global.migrationImageRegistry` was removed. Database migration Jobs now use the same registry resolution as every other image (chart `image.registry`, then `global.imageRegistry`). If you set `migrationImageRegistry`, move that value to `global.imageRegistry` (adjusting the path as needed) or to `image.registry` on the relevant charts. A leftover `migrationImageRegistry` is ignored without an error.
+
+**Per-chart overrides.** For a chart whose images live in a different registry or remote repo, set `image.registry` on that chart. It takes precedence over `global.imageRegistry`:
+
+```yaml
+flipt:
+  image:
+    registry: artifactory.example.com/docker-flipt   # -> .../docker-flipt/flipt/flipt:<tag>
+openobserve:
+  image:
+    registry: artifactory.example.com/ecr-public
+```
+
+Registry resolution, first match wins: chart `image.registry`, then `global.imageRegistry`, then the chart's `image.defaultRegistry` (the upstream host, e.g. `docker.flipt.io`). An `image.repository` that already starts with a registry host is used as-is and is never rewritten.
+
+**Single registry vs. separate remotes.** One `imageRegistry` works when that path resolves every upstream, for example an Artifactory virtual repository or a single Artifact Registry layout. Artifactory and Google Artifact Registry bind an upstream to each remote repository, not to a path prefix. If each upstream has its own remote repository, set `image.registry` per chart as above.
+
+**Not covered.** `global.imageRegistry` applies to the charts in this repo. Charts that Terraform installs from public sources (External Secrets, Reloader, the AWS Load Balancer Controller, metrics-server, the Knative operator and Knative Serving/Kourier images, and cloud add-ons) still pull from their public registries and need to be mirrored or allowed separately.
 
 **Terraform pull credentials** (in `vars.auto.tfvars`):
 

@@ -5,7 +5,7 @@ image:
   # Docker Hub equivalent of ocs/knative-node-script. Independent of Paragon VERSION.
   repository: useparagon/ocs-code-runner-knative
   pullPolicy: IfNotPresent
-  tag: latest
+  tag: v0.9.15
 
 service:
   port: 8080

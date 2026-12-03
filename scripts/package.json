@@ -1,4 +1,8 @@
 {
+	"type": "module",
+	"scripts": {
+		"test:images": "node --experimental-strip-types --test test-image-helpers.ts"
+	},
 	"devDependencies": {
 		"@types/node": "^24.10.1"
 	}

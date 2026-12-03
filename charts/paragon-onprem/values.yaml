@@ -62,10 +62,10 @@ restart:
 
 global:
   # Optional private registry / Artifactory proxy (prepended to image repository paths).
+  # Also covers third-party images (flipt, ...). A chart's image.registry takes precedence.
   imageRegistry: ""
   # When set (including ""), rewrites useparagon/ prefix in repository paths. Omit to preserve useparagon/.
   # imageRepositoryPrefix: null
-  migrationImageRegistry: ""
   imagePullSecrets: []
   pullPolicy: IfNotPresent
   testImage:

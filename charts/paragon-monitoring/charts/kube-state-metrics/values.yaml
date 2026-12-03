@@ -86,7 +86,10 @@ rbac:
 kubeRBACProxy:
   enabled: false
   image:
-    registry: quay.io
+    # Explicit registry; takes precedence over global.imageRegistry.
+    registry: ""
+    # Upstream host used only when neither registry nor global.imageRegistry is set.
+    defaultRegistry: quay.io
     repository: brancz/kube-rbac-proxy
     tag: v0.14.0
     sha: ""

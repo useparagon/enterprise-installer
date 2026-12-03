@@ -66,33 +66,49 @@ Skips rewrite when repository already includes a registry host.
 {{- end -}}
 
 {{/*
+Global registry override (trailing slash trimmed), or empty.
+Input: (dict "root" $)
+*/}}
+{{- define "paragon.globalRegistry" -}}
+{{- $root := .root -}}
+{{- $registry := "" -}}
+{{- if $root.Values.global -}}
+{{- $registry = $root.Values.global.imageRegistry | default "" -}}
+{{- end -}}
+{{- trimSuffix "/" $registry -}}
+{{- end -}}
+
+{{/*
 Build a full container image reference (repository:tag or repository:tag@sha).
-Input: (dict "root" $ "repository" "useparagon/account" "tag" "1.0.0" "registry" "" "useMigrationRegistry" false "sha" "")
-Optional registry supports split registry/repository fields (e.g. quay.io + brancz/kube-rbac-proxy).
-useMigrationRegistry selects global.migrationImageRegistry before global.imageRegistry.
+Input: (dict "root" $ "repository" "useparagon/account" "tag" "1.0.0" "registry" "" "defaultRegistry" "" "sha" "")
+
+Registry precedence for repositories without a registry host:
+  1. registry         — explicit per-chart override (image.registry)
+  2. global registry  — global.imageRegistry
+  3. defaultRegistry  — chart default upstream host (image.defaultRegistry, e.g. docker.flipt.io)
+A repository that already includes a registry host is an explicit pin and is used as-is.
 Optional sha appends @digest when set.
 */}}
 {{- define "paragon.image" -}}
 {{- $root := .root -}}
 {{- $repository := include "paragon.resolveRepository" . -}}
 {{- $tag := required "tag" .tag -}}
-{{- $registry := .registry | default "" -}}
 {{- $sha := .sha | default "" -}}
-{{- $useMigrationRegistry := .useMigrationRegistry | default false -}}
-{{- $globalRegistry := "" -}}
-{{- if and $root.Values.global $useMigrationRegistry -}}
-{{- $globalRegistry = $root.Values.global.migrationImageRegistry | default $root.Values.global.imageRegistry | default "" -}}
-{{- else if $root.Values.global -}}
-{{- $globalRegistry = $root.Values.global.imageRegistry | default "" -}}
-{{- end -}}
 {{- $parts := splitList "/" $repository -}}
 {{- $first := index $parts 0 | default $repository -}}
+{{- $registry := "" -}}
+{{- if not (include "paragon.isRegistryHost" $first) -}}
+{{- $registry = .registry | default "" -}}
+{{- if not $registry -}}
+{{- $registry = include "paragon.globalRegistry" (dict "root" $root) -}}
+{{- end -}}
+{{- if not $registry -}}
+{{- $registry = .defaultRegistry | default "" -}}
+{{- end -}}
+{{- $registry = trimSuffix "/" $registry -}}
+{{- end -}}
 {{- $ref := "" -}}
-{{- if include "paragon.isRegistryHost" $first -}}
-{{- $ref = printf "%s:%s" $repository $tag -}}
-{{- else if $globalRegistry -}}
-{{- $ref = printf "%s/%s:%s" $globalRegistry $repository $tag -}}
-{{- else if $registry -}}
+{{- if $registry -}}
 {{- $ref = printf "%s/%s:%s" $registry $repository $tag -}}
 {{- else -}}
 {{- $ref = printf "%s:%s" $repository $tag -}}
@@ -112,7 +128,7 @@ For statefulsets pass tagFallback from image.tag via the tag param.
 {{- define "paragon.containerImage" -}}
 {{- $root := .root -}}
 {{- $tag := .tag | default ($root.Values.global.paragon_version | default $root.Values.global.env.VERSION) -}}
-{{- include "paragon.image" (dict "root" $root "repository" $root.Values.image.repository "tag" $tag "registry" ($root.Values.image.registry | default "") "useMigrationRegistry" (.useMigrationRegistry | default false) "sha" ($root.Values.image.sha | default "")) -}}
+{{- include "paragon.image" (dict "root" $root "repository" $root.Values.image.repository "tag" $tag "registry" ($root.Values.image.registry | default "") "defaultRegistry" ($root.Values.image.defaultRegistry | default "") "sha" ($root.Values.image.sha | default "")) -}}
 {{- end -}}
 
 {{/*

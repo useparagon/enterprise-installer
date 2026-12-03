@@ -47,7 +47,7 @@ spec:
         runAsNonRoot: true
       containers:
         - name: {{ include "openobserve.fullname" . }}
-          image: {{ include "paragon.image" (dict "root" . "repository" (.Values.image.repository | default "public.ecr.aws/zinclabs/openobserve") "tag" (.Values.image.tag | default "latest")) | quote }}
+          image: {{ include "paragon.image" (dict "root" . "repository" (.Values.image.repository | default "zinclabs/openobserve") "registry" .Values.image.registry "defaultRegistry" (.Values.image.defaultRegistry | default "public.ecr.aws") "tag" (.Values.image.tag | default "latest")) | quote }}
           imagePullPolicy: {{ include "paragon.imagePullPolicy" (dict "root" .) }}
           env:
             {{- /* Handle environment variables */}}
